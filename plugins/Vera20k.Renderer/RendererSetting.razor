@@ -1,0 +1,31 @@
+@namespace Vera20k.Renderer
+@using System.Globalization
+@using CnCNetClient.Contracts
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="set-row" data-setting="Video:VeraGraphicsApi">
+    <div class="set-info">
+        <label class="set-name" for="vera-graphics-api">@(IsChinese ? "游戏渲染器" : "Game renderer")</label>
+        <span id="vera-graphics-api-hint" class="set-hint">@(IsChinese ? "下次启动游戏时生效" : "Applies the next time the game starts")</span>
+    </div>
+    <div class="set-ctl">
+        <select id="vera-graphics-api" class="set-select" aria-describedby="vera-graphics-api-hint"
+                value="@SelectedRenderer" @onchange="OnChange">
+            <option value="@RendererPreference.Default">Vulkan</option>
+            <option value="@RendererPreference.DirectX12">DirectX 12</option>
+        </select>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public IClientSettingsDraft Draft { get; set; } = default!;
+
+    private static bool IsChinese => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
+
+    private string SelectedRenderer => RendererPreference.Normalize(
+        Draft.GetValue(RendererPreference.Section, RendererPreference.Key, RendererPreference.Default));
+
+    private void OnChange(ChangeEventArgs e) => Draft.SetValue(
+        RendererPreference.Section, RendererPreference.Key, RendererPreference.Normalize(e.Value?.ToString()));
+}
