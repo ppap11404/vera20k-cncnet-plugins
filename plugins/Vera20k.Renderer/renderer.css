@@ -1,0 +1,3 @@
+.set-panel:has([data-setting="Video:VeraGraphicsApi"]) > [data-setting="Compatibility:Renderer"] {
+    display: none;
+}

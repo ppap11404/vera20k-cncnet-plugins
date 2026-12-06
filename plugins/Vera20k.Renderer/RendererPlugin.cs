@@ -1,4 +1,3 @@
-using CnCNetClient.Contracts;
 using CnCNetClient.Plugin.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,38 +11,13 @@ public sealed class RendererPlugin : ICncNetPlugin
 
     public void RegisterServices(IPluginContext context)
     {
-        if (OperatingSystem.IsWindows())
-            context.Services.AddSingleton<GameLauncherBase, RendererLaunchHook>();
+        var directory = context.PluginDirectory;
+        context.Services.AddSingleton(_ => new RendererProfile(directory));
     }
 
     public void RegisterUi(IPluginUiRegistrar ui)
     {
         if (OperatingSystem.IsWindows())
-            ui.ReplaceSlot("settings.control.renderer", typeof(RendererSetting));
-    }
-}
-
-internal static class RendererPreference
-{
-    internal const string Section = "Video";
-    internal const string Key = "VeraGraphicsApi";
-    internal const string Default = "vulkan";
-    internal const string DirectX12 = "dx12";
-
-    internal static string Normalize(string? value) =>
-        string.Equals(value, DirectX12, StringComparison.OrdinalIgnoreCase) ? DirectX12 : Default;
-}
-
-internal sealed class RendererLaunchHook(IClientConfiguration configuration, IClientSettings settings)
-    : GameLauncherBase
-{
-    public override void OnBeforeStart(GameLaunchOptions options)
-    {
-        if (!string.Equals(Path.GetFileName(configuration.GetGameExecutableName()), "vera20k.exe",
-                StringComparison.OrdinalIgnoreCase))
-            return;
-
-        string preference = settings.GetValue(RendererPreference.Section, RendererPreference.Key, RendererPreference.Default);
-        options.EnvironmentVariables["VERA20K_GRAPHICS_API"] = RendererPreference.Normalize(preference);
+            ui.ContributeSlot("settings.option.renderer", typeof(RendererSetting));
     }
 }

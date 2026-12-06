@@ -1,24 +1,28 @@
 # VERA20K CnCNet 插件
 
-渲染器插件在 Windows 客户端的「选项 → 显示」提供 Vulkan 和 DirectX 12，默认使用 Vulkan。在设置页保存后，新启动的 `vera20k.exe` 进程会使用选中的渲染器。已有的 `[Video] VeraGraphicsApi` 设置会继续生效。
+渲染器插件在 Windows 客户端的「选项 → 显示」提供 Vulkan 和 DirectX 12。选择后点击「应用渲染器」，插件把选择保存到游戏的 `VERA.INI` 中，新启动的 VERA20K 进程会读取 `[VERA] GraphicsAPI`。默认使用 Vulkan。
 
 ## 构建
 
-使用 .NET 10 SDK。客户端需要包含 `settings.control.renderer` 槽位、`IClientSettingsDraft` 和 `GameLaunchOptions.EnvironmentVariables`。当前可从 [客户端功能分支](https://github.com/ppap11404/blazor-cncnet-client/tree/feat/client-settings-polish) 构建兼容版本。
+使用 .NET 10 SDK 和 [Blazor CnCNet Client](https://github.com/hejiajun107/blazor-cncnet-client) 的标准构建产物。插件使用客户端已有的 `settings.option.renderer` 槽位。
 
 ```powershell
 dotnet build plugins/Vera20k.Renderer -c Release -p:CncNetClientDir=C:/path/to/client-build
 ```
 
-`CncNetClientDir` 指向包含 `CnCNetClient.Contracts.dll` 和 `CnCNetClient.Plugin.Abstractions.dll` 的客户端构建目录。
+`CncNetClientDir` 指向包含 `CnCNetClient.Contracts.dll`、`CnCNetClient.Core.dll`、`CnCNetClient.Plugin.Abstractions.dll` 和 `CnCNetClient.Tools.dll` 的客户端构建目录。
 
 ## 安装
 
-将 `plugins/Vera20k.Renderer/bin/Release/net10.0/` 里的 `Vera20k.Renderer.dll` 和 `plugin.ini` 复制到客户端安装根的 `Plugins/vera20k-renderer/`，并把下面的条目加到 `Resources/ClientDefinitions.ini` 的 `[Plugins]` 节中。
+将 `plugins/Vera20k.Renderer/bin/Release/net10.0/` 里的 `Vera20k.Renderer.dll`、`plugin.ini` 和 `renderer.css` 复制到客户端安装根的 `Plugins/vera20k-renderer/`，并把下面的条目加到 `Resources/ClientDefinitions.ini` 的 `[Plugins]` 节中。
 
 ```ini
 [Plugins]
 vera20k-renderer=Plugins/vera20k-renderer
 ```
 
-客户端的游戏可执行文件应配置为 `vera20k.exe`。重启客户端后即可使用。
+客户端的游戏可执行文件应配置为 `vera20k.exe`。先启动一次游戏以生成 `VERA.INI`，然后重启客户端。
+
+插件默认读取 `%LOCALAPPDATA%/VERA20k/VERA.INI`。如果在游戏 `config.toml` 里改过 `[paths] settings_dir`，请在插件 `plugin.ini` 的 `[Renderer]` 节中设置 `ProfilePath`，填写 `VERA.INI` 的绝对路径或相对于游戏目录的路径。游戏和客户端分开安装且 `settings_dir="."` 时，填写 `ProfilePath=VERA.INI`。
+
+如设置过 `VERA20K_GRAPHICS_API` 或 `WGPU_BACKEND` 环境变量，游戏会优先读取这些覆盖值。
