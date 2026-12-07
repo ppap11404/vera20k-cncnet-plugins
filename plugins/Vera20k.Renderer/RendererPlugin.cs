@@ -18,6 +18,10 @@ public sealed class RendererPlugin : ICncNetPlugin
     public void RegisterUi(IPluginUiRegistrar ui)
     {
         if (OperatingSystem.IsWindows())
+        {
             ui.ContributeSlot("settings.option.renderer", typeof(RendererSetting));
+            ui.ContributeSlot("page.settings.game", typeof(GamePreferences));
+            ui.ContributeSlot("page.settings.display", typeof(DisplayPreferences));
+        }
     }
 }

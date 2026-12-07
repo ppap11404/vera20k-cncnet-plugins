@@ -1,0 +1,141 @@
+@namespace Vera20k.Renderer
+@using System.Globalization
+@using CnCNetClient.Contracts
+@using CnCNetClient.Core
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@inject IClientConfiguration Configuration
+@inject RendererProfile Profile
+
+@if (_isVera)
+{
+    <div class="set-row" data-setting="VERA:Preferences">
+        <div class="set-info">
+            <span class="set-name">@T("VERA20K 游戏偏好", "VERA20K game preferences")</span>
+            <span class="set-hint" role="status">@(_status ?? T("下次启动游戏时生效", "Applies the next time the game starts"))</span>
+        </div>
+        <button type="button" class="mb-btn" disabled="@(!Dirty)" @onclick="Save">@T("应用游戏偏好", "Apply game preferences")</button>
+    </div>
+    @if (_values.Count > 0)
+    {
+        @foreach (var setting in Settings)
+        {
+            <div class="set-row" data-setting="@($"{setting.Section}:{setting.Key}")">
+                <div class="set-info"><label class="set-name" for="@($"vera-pref-{setting.Key}")">@T(setting.Chinese, setting.English)</label></div>
+                <div class="set-ctl">
+                    @if (setting.Choices is not null)
+                    {
+                        <select id="@($"vera-pref-{setting.Key}")" class="set-select" @bind="_values[setting.Key]">
+                            @foreach (var (value, label) in setting.Choices)
+                            {
+                                <option value="@value">@label</option>
+                            }
+                        </select>
+                    }
+                    else if (setting.Key == "HouseColorStrength")
+                    {
+                        <input id="vera-pref-HouseColorStrength" class="set-range" type="range" min="1" max="10"
+                               @bind="_values[setting.Key]" @bind:event="oninput" />
+                        <span class="set-val">@_values[setting.Key]</span>
+                    }
+                    else
+                    {
+                        <label class="set-toggle">
+                            <input id="@($"vera-pref-{setting.Key}")" type="checkbox" checked="@Enabled(_values[setting.Key])"
+                                   @onchange="@(e => _values[setting.Key] = e.Value is true ? "yes" : "no")" />
+                            <span class="tk"></span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    }
+}
+
+@code {
+    private sealed record Setting(string Key, string Chinese, string English, string Default = "no",
+        (string Value, string Label)[]? Choices = null, string Section = "VERA");
+
+    private Setting[] Settings = [];
+    private Dictionary<string, string> _values = [];
+    private Dictionary<string, string> _saved = [];
+    private bool _isVera;
+    private string? _status;
+
+    private bool Dirty => _values.Any(entry => _saved[entry.Key] != entry.Value);
+    private static string T(string chinese, string english) =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? chinese : english;
+
+    protected override void OnInitialized()
+    {
+        _isVera = string.Equals(Path.GetFileName(Configuration.GetGameExecutableName()), "vera20k.exe",
+            StringComparison.OrdinalIgnoreCase);
+        if (!_isVera)
+            return;
+
+        try
+        {
+            Settings = [
+                new("Language", "游戏语言", "Game language", "", Languages()),
+                new("Difficulty", "默认难度", "Default difficulty", "1",
+                    [("0", T("简单", "Easy")), ("1", T("正常", "Normal")), ("2", T("困难", "Hard"))], "Options"),
+                new("HouseColorStrength", "队伍颜色强度", "Team color strength", "1"),
+                new("BuildingProductionQueue", "建筑生产队列", "Building production queue"),
+                new("OriginalAI", "原版 AI", "Original AI"),
+                new("CustomEndGameBanner", "自定义结局横幅", "Custom outcome banner"),
+                new("CustomEndGameScore", "自定义结算画面", "Custom score screen"),
+                new("CustomEndGameMovie", "自定义结局动画", "Custom outcome movie"),
+                new("HdMapPreviews", "高清地图预览", "HD map previews", "yes"),
+            ];
+            _values = Profile.ReadSettings(Settings.Select(item => (item.Section, item.Key, item.Default)));
+            foreach (var item in Settings)
+            {
+                var value = _values[item.Key];
+                if (item.Key == "HouseColorStrength")
+                    _values[item.Key] = int.TryParse(value, out int n) ? Math.Clamp(n, 1, 10).ToString(CultureInfo.InvariantCulture) : item.Default;
+                else if (item.Choices is null)
+                    _values[item.Key] = Enabled(value) ? "yes" : "no";
+                else
+                    _values[item.Key] = item.Choices.FirstOrDefault(choice => string.Equals(choice.Value, value, StringComparison.OrdinalIgnoreCase)).Value ?? item.Default;
+            }
+            _saved = new(_values);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _status = T("无法读取游戏设置。请检查 VERA.INI。", "Could not read VERA.INI.");
+        }
+    }
+
+    private static bool Enabled(string value) => value.Trim().ToLowerInvariant() is "yes" or "true" or "1" or "on";
+
+    private static (string, string)[] Languages()
+    {
+        var values = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { "en" };
+        string folder = Path.Combine(ProgramConstants.GamePath, "languages");
+        if (Directory.Exists(folder))
+            foreach (string path in Directory.EnumerateFiles(folder, "vera20k.*.ini"))
+                values.Add(Path.GetFileNameWithoutExtension(path)["vera20k.".Length..]);
+        return [("", T("自动", "Auto")), .. values.Select(tag => (tag, LanguageName(tag)))];
+    }
+
+    private static string LanguageName(string tag)
+    {
+        try { return CultureInfo.GetCultureInfo(tag).NativeName; }
+        catch (CultureNotFoundException) { return tag; }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            Profile.SaveSettings(Settings.Where(item => _saved[item.Key] != _values[item.Key])
+                .Select(item => (item.Section, item.Key, _values[item.Key])));
+            _saved = new(_values);
+            _status = T("已保存，下次启动游戏时生效。", "Saved. Applies the next time the game starts.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _status = T("无法写入 VERA.INI，请检查路径和写入权限。", "Could not save VERA.INI. Check the path and permissions.");
+        }
+    }
+}

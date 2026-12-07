@@ -1,3 +1,10 @@
 .set-panel:has([data-setting="Video:VeraGraphicsApi"]) > [data-setting="Compatibility:Renderer"] {
     display: none;
 }
+
+.set-panel:has([data-setting="VERA:DisplayPreferences"]) > [data-setting="Video:ScreenWidth"],
+.set-panel:has([data-setting="VERA:DisplayPreferences"]) > [data-setting="Video:Video.Windowed"],
+.set-panel:has([data-setting="VERA:DisplayPreferences"]) > [data-setting="Video:NoWindowFrame"],
+.set-panel:has([data-setting="VERA:DisplayPreferences"]) > [data-setting="Video:ForceLowestDetailLevel"] {
+    display: none;
+}

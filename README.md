@@ -2,9 +2,13 @@
 
 渲染器插件在 Windows 客户端的「选项 → 显示」提供 Vulkan 和 DirectX 12。选择后点击「应用渲染器」，插件把选择保存到游戏的 `VERA.INI` 中，新启动的 VERA20K 进程会读取 `[VERA] GraphicsAPI`。默认使用 Vulkan。
 
+在「选项 → 显示」点击「应用显示设置」，可为下次启动选择分辨率、全屏、垂直同步和性能统计。全屏沿用桌面显示模式，游戏按所选分辨率渲染。所选尺寸超出屏幕时使用桌面分辨率。
+
+「选项 → 游戏」的 VERA20K 游戏偏好也通过这个插件保存。点击「应用游戏偏好」后，下次启动游戏会读取语言、默认难度、队伍色强度、建筑生产队列、原版 AI、结局表现及高清地图预览等设置。
+
 ## 构建
 
-使用 .NET 10 SDK 和 [Blazor CnCNet Client](https://github.com/hejiajun107/blazor-cncnet-client) 的标准构建产物。插件使用客户端已有的 `settings.option.renderer` 槽位。
+使用 .NET 10 SDK 和 [Blazor CnCNet Client](https://github.com/hejiajun107/blazor-cncnet-client) 的标准构建产物。插件使用客户端已有的 `settings.option.renderer`、`page.settings.display` 和 `page.settings.game` 槽位。
 
 ```powershell
 dotnet build plugins/Vera20k.Renderer -c Release -p:CncNetClientDir=C:/path/to/client-build
