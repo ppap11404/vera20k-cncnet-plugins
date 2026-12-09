@@ -1,60 +1,39 @@
 @namespace Vera20k.Renderer
-@using System.Globalization
-@using CnCNetClient.Contracts
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
-@inject IClientConfiguration Configuration
-@inject RendererProfile Profile
+@inject ClientSettingsDraft Draft
+@using static Vera20k.Renderer.ClientSettingsDraft
 
-@if (_isVera)
+@if (Draft.Ready)
 {
-    <div class="set-row" data-setting="VERA:DisplayPreferences">
+    <div class="set-row" data-setting="VERA:GameResolution">
         <div class="set-info">
-            <span class="set-name">@T("VERA20K 显示设置", "VERA20K display settings")</span>
-            <span class="set-hint" role="status">@(_status ?? T("下次启动游戏时生效", "Applies the next time the game starts"))</span>
+            <label class="set-name" for="vera-game-resolution">@Text("游戏分辨率", "Game resolution")</label>
+            <span class="set-hint">@Text("保存后下次启动游戏时优先使用此分辨率。自动模式会检测显示器。", "The next game launch uses this resolution. Auto detects the monitor.")</span>
         </div>
-        <button type="button" class="mb-btn" disabled="@(!Dirty)" @onclick="Save">@T("应用显示设置", "Apply display settings")</button>
+        <div class="set-ctl">
+            <select id="vera-game-resolution" class="set-select" value="@Draft.Resolution" @onchange="ChangeResolution">
+                @foreach (var value in Resolutions.Append(Draft.Resolution).Distinct())
+                {
+                    <option value="@value">@(value == Auto ? Text("自动", "Auto") : value.Replace("x", " × "))</option>
+                }
+            </select>
+        </div>
     </div>
-    @if (_saved is not null)
+    @foreach (var (key, chinese, english) in Toggles)
     {
-        <div class="set-row" data-setting="VERA:GameResolution">
+        var id = $"vera-display-{key}";
+        <div class="set-row" data-setting="@($"VERA:{key}")">
             <div class="set-info">
-                <label class="set-name" for="vera-game-resolution">@T("游戏分辨率", "Game resolution")</label>
-                <span class="set-hint">@T("全屏保留桌面显示模式。所选分辨率超出屏幕时使用桌面分辨率。", "Fullscreen keeps the desktop display mode. It uses desktop resolution when the selected resolution exceeds the display.")</span>
+                <label class="set-name" for="@id">@Text(chinese, english)</label>
+                @if (key == "MouseWheelZoom")
+                {
+                    <span class="set-hint">@Text("控制玩家在战场上的滚轮缩放。观察者默认可用。", "Controls wheel zoom for players. Observers can zoom by default.")</span>
+                }
             </div>
-            <div class="set-ctl">
-                <select id="vera-game-resolution" class="set-select" @bind="_resolution">
-                    <option value="auto">@T("自动", "Auto")</option>
-                    @foreach (var value in _resolutions)
-                    {
-                        <option value="@value">@value.Replace("x", " × ")</option>
-                    }
-                </select>
-            </div>
-        </div>
-        <div class="set-row" data-setting="VERA:FullScreen">
-            <div class="set-info"><label class="set-name" for="vera-game-fullscreen">@T("全屏", "Fullscreen")</label></div>
             <div class="set-ctl">
                 <label class="set-toggle">
-                    <input id="vera-game-fullscreen" type="checkbox" @bind="_fullScreen" />
-                    <span class="tk"></span>
-                </label>
-            </div>
-        </div>
-        <div class="set-row" data-setting="VERA:VSync">
-            <div class="set-info"><label class="set-name" for="vera-game-vsync">@T("垂直同步", "Vertical sync")</label></div>
-            <div class="set-ctl">
-                <label class="set-toggle">
-                    <input id="vera-game-vsync" type="checkbox" @bind="_vsync" />
-                    <span class="tk"></span>
-                </label>
-            </div>
-        </div>
-        <div class="set-row" data-setting="VERA:PerformanceStats">
-            <div class="set-info"><label class="set-name" for="vera-game-performance">@T("性能统计", "Performance stats")</label></div>
-            <div class="set-ctl">
-                <label class="set-toggle">
-                    <input id="vera-game-performance" type="checkbox" @bind="_performance" />
+                    <input id="@id" type="checkbox" checked="@Draft.Flag(key)" @onchange="e => Draft.SetFlag(key, e.Value is true)" />
                     <span class="tk"></span>
                 </label>
             </div>
@@ -63,86 +42,14 @@
 }
 
 @code {
-    private record DisplaySettings(string Resolution, bool FullScreen, bool VSync, bool Performance);
-    private static readonly string[] Resolutions =
-        ["800x600", "1024x768", "1280x720", "1366x768", "1600x900", "1920x1080", "1920x1200", "2560x1440", "2560x1600", "3440x1440", "3840x2160"];
+    private static readonly (string Key, string Chinese, string English)[] Toggles =
+    [
+        ("FullScreen", "全屏", "Fullscreen"),
+        ("VSync", "垂直同步", "Vertical sync"),
+        ("PerformanceStats", "性能统计", "Performance stats"),
+        ("MouseWheelZoom", "鼠标滚轮缩放", "Mouse wheel zoom"),
+    ];
 
-    private string[] _resolutions = Resolutions;
-    private string _resolution = "auto";
-    private bool _fullScreen;
-    private bool _vsync;
-    private bool _performance;
-    private bool _isVera;
-    private DisplaySettings? _saved;
-    private string? _status;
-
-    private DisplaySettings Current => new(_resolution, _fullScreen, _vsync, _performance);
-    private bool Dirty => _saved is not null && Current != _saved;
-
-    protected override void OnInitialized()
-    {
-        _isVera = string.Equals(Path.GetFileName(Configuration.GetGameExecutableName()), "vera20k.exe",
-            StringComparison.OrdinalIgnoreCase);
-        if (!_isVera)
-            return;
-
-        try
-        {
-            var values = Profile.ReadSettings([
-                ("VERA", "GameResolution", "auto"), ("VERA", "FullScreen", "no"),
-                ("VERA", "VSync", "yes"), ("VERA", "PerformanceStats", "no"),
-            ]);
-            _resolution = ReadResolution(values["GameResolution"]);
-            if (_resolution != "auto" && !Resolutions.Contains(_resolution))
-                _resolutions = [.. Resolutions, _resolution];
-            _fullScreen = Enabled(values["FullScreen"]);
-            _vsync = Enabled(values["VSync"]);
-            _performance = Enabled(values["PerformanceStats"]);
-            _saved = Current;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _status = T("无法读取 VERA.INI。", "Could not read VERA.INI.");
-        }
-    }
-
-    private static string ReadResolution(string value)
-    {
-        var parts = value.Split('x');
-        return parts.Length == 2 &&
-            uint.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out uint width) &&
-            uint.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out uint height) &&
-            width is >= 640 and <= 7680 && height is >= 480 and <= 4320
-                ? FormattableString.Invariant($"{width}x{height}")
-                : "auto";
-    }
-
-    private static string T(string chinese, string english) =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? chinese : english;
-
-    private static bool Enabled(string value) => value.Trim().ToLowerInvariant() is "yes" or "true" or "1" or "on";
-    private static string Format(bool value) => value ? "yes" : "no";
-
-    private void Save()
-    {
-        if (_saved is not { } saved || Current == saved)
-            return;
-
-        var updates = new List<(string Section, string Key, string Value)>();
-        if (_resolution != saved.Resolution) updates.Add(("VERA", "GameResolution", _resolution));
-        if (_fullScreen != saved.FullScreen) updates.Add(("VERA", "FullScreen", Format(_fullScreen)));
-        if (_vsync != saved.VSync) updates.Add(("VERA", "VSync", Format(_vsync)));
-        if (_performance != saved.Performance) updates.Add(("VERA", "PerformanceStats", Format(_performance)));
-
-        try
-        {
-            Profile.SaveSettings(updates);
-            _saved = Current;
-            _status = T("已保存，下次启动游戏时生效。", "Saved. Applies the next time the game starts.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _status = T("无法写入 VERA.INI。", "Could not write VERA.INI.");
-        }
-    }
+    protected override void OnInitialized() => Draft.Open();
+    private void ChangeResolution(ChangeEventArgs e) => Draft.Set("GameResolution", e.Value?.ToString() ?? Auto);
 }

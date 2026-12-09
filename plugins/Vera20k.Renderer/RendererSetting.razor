@@ -1,76 +1,26 @@
 @namespace Vera20k.Renderer
-@using System.Globalization
-@using CnCNetClient.Contracts
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
-@inject IClientConfiguration Configuration
-@inject RendererProfile Profile
+@inject ClientSettingsDraft Draft
+@using static Vera20k.Renderer.ClientSettingsDraft
 
-@if (_isVera)
+@if (Draft.Ready)
 {
     <div class="set-row" data-setting="Video:VeraGraphicsApi">
         <div class="set-info">
-            <label class="set-name" for="vera-graphics-api">@T("游戏渲染器", "Game renderer")</label>
-            <span id="vera-graphics-api-hint" class="set-hint">@T("下次启动游戏时生效", "Applies the next time the game starts")</span>
-            @if (_status is not null)
-            {
-                <span class="set-hint" role="status">@_status</span>
-            }
+            <label class="set-name" for="vera-graphics-api">@Text("游戏渲染器", "Game renderer")</label>
+            <span class="set-hint">@Text("保存后下次启动游戏时生效。", "Applies on the next game launch after saving.")</span>
         </div>
         <div class="set-ctl">
-            <select id="vera-graphics-api" class="set-select" aria-describedby="vera-graphics-api-hint"
-                    @bind="_selected" disabled="@(!_canSave)">
+            <select id="vera-graphics-api" class="set-select" value="@Draft.Get("GraphicsAPI")" @onchange="ChangeRenderer">
                 <option value="@RendererProfile.Vulkan">Vulkan</option>
                 <option value="@RendererProfile.DirectX12">DirectX 12</option>
             </select>
-            <button type="button" class="mb-btn" disabled="@(!_canSave || _selected == _saved)" @onclick="Save">
-                @T("应用渲染器", "Apply renderer")
-            </button>
         </div>
     </div>
 }
 
 @code {
-    private string _saved = RendererProfile.Vulkan;
-    private string _selected = RendererProfile.Vulkan;
-    private string? _status;
-    private bool _isVera;
-    private bool _canSave;
-
-    private static string T(string chinese, string english) =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? chinese : english;
-
-    protected override void OnInitialized()
-    {
-        _isVera = string.Equals(Path.GetFileName(Configuration.GetGameExecutableName()), "vera20k.exe",
-            StringComparison.OrdinalIgnoreCase);
-        if (!_isVera)
-            return;
-
-        try
-        {
-            _selected = _saved = Profile.Read();
-            _canSave = true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _status = T("无法读取 VERA.INI。请先启动一次游戏，或检查插件的 ProfilePath。",
-                "Could not read VERA.INI. Start the game once or check the plugin's ProfilePath.");
-        }
-    }
-
-    private void Save()
-    {
-        try
-        {
-            Profile.Save(_selected);
-            _saved = _selected;
-            _status = T("已保存到 VERA.INI。", "Saved to VERA.INI.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _status = T("无法写入 VERA.INI。请检查文件路径和写入权限。",
-                "Could not write VERA.INI. Check the file path and write permissions.");
-        }
-    }
+    private void ChangeRenderer(ChangeEventArgs e) => Draft.Set("GraphicsAPI", RendererProfile.Normalize(e.Value?.ToString()));
+    protected override void OnInitialized() => Draft.Open();
 }

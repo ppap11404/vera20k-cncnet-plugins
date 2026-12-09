@@ -6,11 +6,14 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="BlazorCncnetClient" HintPath="$(CncNetClientDir)/BlazorCncnetClient.dll" Private="false" />
     <Reference Include="CnCNetClient.Contracts" HintPath="$(CncNetClientDir)/CnCNetClient.Contracts.dll" Private="false" />
     <Reference Include="CnCNetClient.Core" HintPath="$(CncNetClientDir)/CnCNetClient.Core.dll" Private="false" />
     <Reference Include="CnCNetClient.Plugin.Abstractions" HintPath="$(CncNetClientDir)/CnCNetClient.Plugin.Abstractions.dll" Private="false" />
     <Reference Include="CnCNetClient.Tools" HintPath="$(CncNetClientDir)/CnCNetClient.Tools.dll" Private="false" />
     <Content Include="plugin.ini" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="renderer.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="settings.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="settings.zh-CN.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

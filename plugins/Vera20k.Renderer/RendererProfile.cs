@@ -9,6 +9,7 @@ internal sealed class RendererProfile(string pluginDirectory)
 {
     internal const string Vulkan = "vulkan";
     internal const string DirectX12 = "dx12";
+    internal string TranslationPath => Path.Combine(pluginDirectory, "settings.zh-CN.ini");
 
     private static readonly Regex Section = new(@"^(?:\xEF\xBB\xBF)?[ \t]*\[([^\]\r\n]+)\][^\r\n]*(?:\r?\n|$)", RegexOptions.Multiline);
     internal static string Normalize(string? value) => value?.Trim().ToLowerInvariant() switch
@@ -16,11 +17,6 @@ internal sealed class RendererProfile(string pluginDirectory)
         "dx12" or "d3d12" or "directx12" or "directx 12" => DirectX12,
         _ => Vulkan
     };
-
-    internal string Read()
-    {
-        return Normalize(ReadSettings([("VERA", "GraphicsAPI", Vulkan)])["GraphicsAPI"]);
-    }
 
     internal Dictionary<string, string> ReadSettings(IEnumerable<(string Section, string Key, string Default)> settings)
     {
@@ -35,8 +31,6 @@ internal sealed class RendererProfile(string pluginDirectory)
         return values;
     }
 
-    internal void Save(string renderer) => SaveSettings([("VERA", "GraphicsAPI", Normalize(renderer))]);
-
     internal void SaveSettings(IEnumerable<(string Section, string Key, string Value)> settings)
     {
         string path = GetPath();
@@ -50,11 +44,16 @@ internal sealed class RendererProfile(string pluginDirectory)
             return;
 
         // Stage beside the profile so replacement is atomic. Preserve all other bytes in the file.
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        bool existed = File.Exists(path);
         string staged = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllBytes(staged, Encoding.Latin1.GetBytes(updated));
-            File.Replace(staged, path, null);
+            if (existed)
+                File.Replace(staged, path, null);
+            else
+                File.Move(staged, path);
         }
         finally
         {
@@ -85,7 +84,7 @@ internal sealed class RendererProfile(string pluginDirectory)
         @"^([ \t]*" + Regex.Escape(key) + @"[ \t]*=[ \t]*)([^;\r\n]*?)([ \t]*(?:;[^\r\n]*)?)(?=\r?$)",
         RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private string GetPath()
+    internal string GetPath()
     {
         var descriptor = new IniFile(Path.Combine(pluginDirectory, "plugin.ini"), applyBaseIni: false);
         string configured = descriptor.GetStringValue("Renderer", "ProfilePath", "").Trim();
@@ -95,7 +94,12 @@ internal sealed class RendererProfile(string pluginDirectory)
     }
 
     // The INI syntax is ASCII. A byte-for-character read keeps comments and localized values intact.
-    private static string ReadProfile(string path) => Encoding.Latin1.GetString(File.ReadAllBytes(path));
+    private static string ReadProfile(string path)
+    {
+        try { return Encoding.Latin1.GetString(File.ReadAllBytes(path)); }
+        catch (FileNotFoundException) { return ""; }
+        catch (DirectoryNotFoundException) { return ""; }
+    }
 
     private static (int Start, string Contents) FindSection(string profile, string section)
     {
