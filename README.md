@@ -1,3 +1,11 @@
+# 余烬之城 · AFTERFALL
+
+[下载 1.1.2 插件包](https://github.com/ppap11404/vera20k-cncnet-plugins/releases/download/afterfall-v1.1.2/Oreo-Afterfall-1.1.2.zip) · [安装与使用说明](plugins/oreo-afterfall/README.md) · [插件中心条目](plugins/oreo-afterfall/catalog-entry.json)
+
+![海战主菜单](plugins/oreo-afterfall-preview.jpg)
+
+---
+
 # vera2mod20k 客户端兼容插件
 
 此插件让 Windows 版 [Blazor CnCNet Client（适配版）](https://github.com/ppap11404/blazor-cncnet-client) 的设置中心支持 [vera2mod20k](https://github.com/ppap11404/vera2mod20k)。游戏的可执行文件名仍为 `vera20k.exe`，客户端按该文件名启用这些设置。

@@ -1,0 +1,25 @@
+{
+  "id": "oreo-afterfall",
+  "name": {
+    "zh": "余烬之城 · AFTERFALL",
+    "en": "Afterfall"
+  },
+  "summary": {
+    "zh": "海战主题 1.1.2。磨损钢板、悬停拉栓声和菜单击穿动画。可在「设置 → 显示 → 界面主题」切换。",
+    "en": "Naval theme 1.1.2 with worn steel, mechanical hover and synchronized menu impact effects. Toggle under Display."
+  },
+  "repo": "https://github.com/ppap11404/vera20k-cncnet-plugins",
+  "branch": "oreo-afterfall",
+  "author": "ppap11404",
+  "tags": [
+    "theme",
+    "UI"
+  ],
+  "minApiVersion": 1,
+  "readme": {
+    "zh": "plugins/oreo-afterfall/README.md"
+  },
+  "release": {
+    "url": "https://github.com/ppap11404/vera20k-cncnet-plugins/releases/download/afterfall-v1.1.2/Oreo-Afterfall-1.1.2.zip"
+  }
+}
